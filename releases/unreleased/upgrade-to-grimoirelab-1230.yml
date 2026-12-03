@@ -1,0 +1,7 @@
+---
+title: Upgrade to GrimoireLab 1.23.0
+category: added
+author: Jose Javier Merchante <jose.javier.merchante@eclipse-foundation.org>
+issue: null
+notes: >
+  GrimoireLab 1.23.0 updates the dependencies of several packages.
