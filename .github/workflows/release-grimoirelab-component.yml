@@ -280,21 +280,24 @@ jobs:
           currentVersion="${versionNum}${versionRC}"
 
           pip install --upgrade pip
-          for i in $(seq 20)
+          # PyPI's CDN can serve a stale index for up to 10 minutes,
+          # so retry for longer than that.
+          retries=30
+          delay=30
+          attempt=1
+          # With --no-cache-dir pip doesn't cache the index response
+          until pip install --no-cache-dir --dry-run --no-deps "$package==$currentVersion"
           do
-            pip index versions --pre $package > pip_versions.txt
-            pipVersion=$(cat pip_versions.txt | head -n 1 | cut -f2 -d '(' | cut -f1 -d ')')
-            echo "$currentVersion $pipVersion"
-            if [ "$pipVersion" = "$currentVersion" ]
+            # Give up without waiting after the last attempt
+            if [ $attempt -ge $retries ]
             then
-              echo "Same version"
-              exit 0
+              echo "Package $package==$currentVersion not found in PyPI after waiting. Exiting."
+              exit 1
             fi
-            echo "Wait for PyPI..."
-            sleep 10
+            echo "Attempt $attempt/$retries: $package==$currentVersion not found in PyPI. Retrying in $delay seconds..."
+            attempt=$((attempt + 1))
+            sleep $delay
           done
-          echo "Latest version doesn't match after several retries"
-          exit 1
 
       - id: rollback
         name: Rollback last commit and remove tag
